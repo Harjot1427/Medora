@@ -3,8 +3,13 @@ import jwt from 'jsonwebtoken';
 import {User,Clinic} from '../models/index.js';
 import {fail} from '../middleware/auth.js';
 export const publicUser=u=>({id:String(u._id),name:u.name,email:u.email,role:u.role,avatar:u.avatar});
-const cookieOptions=()=>({httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:8*60*60*1000});
-function session(res,user){res.cookie('medora_session',jwt.sign({sub:String(user._id),ver:user.tokenVersion??0},process.env.JWT_SECRET,{algorithm:'HS256',expiresIn:'8h'}),cookieOptions());return res.json({user:publicUser(user)});}
+const cookieOptions = () => ({
+  httpOnly: true,
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+  maxAge: 8 * 60 * 60 * 1000
+});function session(res,user){res.cookie('medora_session',jwt.sign({sub:String(user._id),ver:user.tokenVersion??0},process.env.JWT_SECRET,{algorithm:'HS256',expiresIn:'8h'}),cookieOptions());return res.json({user:publicUser(user)});}
 export async function login(req,res){
  const user=await User.findOne({email:req.body.email.toLowerCase()}).select('+password +tokenVersion');
  if(!user||!await bcrypt.compare(req.body.password,user.password))fail(401,'Invalid email or password.');
